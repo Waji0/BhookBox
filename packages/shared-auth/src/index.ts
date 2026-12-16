@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import { ForbiddenError, UnauthorizedError } from "@forksquare/shared-utils";
+import { ForbiddenError, UnauthorizedError } from "@bhookbox/shared-utils";
 
 export type UserRole = "customer" | "owner" | "rider" | "superAdmin";
 
@@ -29,7 +29,7 @@ export interface VerifyOptions {
 }
 
 /**
- * Verifies an Access Token (Bearer header or `fs2_access` cookie)
+ * Verifies an Access Token (Bearer header or `bb_access` cookie)
  * and optionally checks Redis revocation/session validity.
  */
 export function createAuthMiddleware(options: VerifyOptions) {
@@ -37,7 +37,7 @@ export function createAuthMiddleware(options: VerifyOptions) {
     try {
       const authHeader = req.headers.authorization;
       const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : undefined;
-      const cookieToken = (req as Request & { cookies?: Record<string, string> }).cookies?.fs2_access;
+      const cookieToken = (req as Request & { cookies?: Record<string, string> }).cookies?.bb_access;
       const token = bearerToken || cookieToken;
 
       if (!token) {

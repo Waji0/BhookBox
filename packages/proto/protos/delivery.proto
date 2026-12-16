@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package forksquare.delivery.v1;
+package bhookbox.delivery.v1;
 
 service DeliveryService {
   rpc EstimateDeliveryEta (EstimateEtaRequest) returns (EstimateEtaResponse);

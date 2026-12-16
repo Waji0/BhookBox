@@ -2,8 +2,8 @@ import crypto from "crypto";
 import { z } from "zod";
 
 export const EXCHANGES = {
-  EVENTS: "forksquare.events",
-  DLX: "forksquare.dlx",
+  EVENTS: "bhookbox.events",
+  DLX: "bhookbox.dlx",
 } as const;
 
 export const QUEUES = {

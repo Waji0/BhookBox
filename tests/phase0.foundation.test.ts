@@ -14,12 +14,12 @@ import {
   requestIdMiddleware,
   createErrorHandler,
   createLogger,
-} from "@forksquare/shared-utils";
+} from "@bhookbox/shared-utils";
 import {
   createAuthMiddleware,
   requireRoles,
   type AccessTokenPayload,
-} from "@forksquare/shared-auth";
+} from "@bhookbox/shared-auth";
 import {
   EXCHANGES,
   QUEUES,
@@ -28,10 +28,10 @@ import {
   OrderPlacedDataSchema,
   CatalogMenuUpsertedDataSchema,
   createEventEnvelope,
-} from "@forksquare/shared-events";
-import { PROTO_PATHS } from "@forksquare/proto";
+} from "@bhookbox/shared-events";
+import { PROTO_PATHS } from "@bhookbox/proto";
 
-describe("Phase 0 — Shared Utils (Pagination, Errors, Middleware)", () => {
+describe("Phase 0 â€” Shared Utils (Pagination, Errors, Middleware)", () => {
   it("encodes and decodes cursor pagination payloads accurately", () => {
     const encoded = encodeCursor({ id: "ord_123", sortValue: "2026-12-16T10:00:00.000Z" });
     const decoded = decodeCursor(encoded);
@@ -94,7 +94,7 @@ describe("Phase 0 — Shared Utils (Pagination, Errors, Middleware)", () => {
   });
 });
 
-describe("Phase 0 — Shared Auth (RS256 JWT + Revocation + RBAC)", () => {
+describe("Phase 0 â€” Shared Auth (RS256 JWT + Revocation + RBAC)", () => {
   const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", {
     modulusLength: 2048,
     publicKeyEncoding: { type: "spki", format: "pem" },
@@ -103,7 +103,7 @@ describe("Phase 0 — Shared Auth (RS256 JWT + Revocation + RBAC)", () => {
 
   const payload: AccessTokenPayload = {
     sub: crypto.randomUUID(),
-    email: "owner@forksquare.dev",
+    email: "owner@bhookbox.dev",
     role: "owner",
     sid: crypto.randomUUID(),
     jti: crypto.randomUUID(),
@@ -117,7 +117,7 @@ describe("Phase 0 — Shared Auth (RS256 JWT + Revocation + RBAC)", () => {
 
     await mw(req, {} as any, next);
     expect(next).toHaveBeenCalledWith();
-    expect(req.auth?.email).toBe("owner@forksquare.dev");
+    expect(req.auth?.email).toBe("owner@bhookbox.dev");
     expect(req.auth?.role).toBe("owner");
   });
 
@@ -149,7 +149,7 @@ describe("Phase 0 — Shared Auth (RS256 JWT + Revocation + RBAC)", () => {
   });
 });
 
-describe("Phase 0 — Shared Events & gRPC Proto Contracts", () => {
+describe("Phase 0 â€” Shared Events & gRPC Proto Contracts", () => {
   it("creates valid RabbitMQ event envelopes and validates domain schemas", () => {
     const orderData = OrderPlacedDataSchema.parse({
       orderId: crypto.randomUUID(),
@@ -167,7 +167,7 @@ describe("Phase 0 — Shared Events & gRPC Proto Contracts", () => {
     });
 
     expect(() => EventEnvelopeSchema.parse(envelope)).not.toThrow();
-    expect(EXCHANGES.EVENTS).toBe("forksquare.events");
+    expect(EXCHANGES.EVENTS).toBe("bhookbox.events");
     expect(QUEUES.DLQ_ALL).toBe("q.dlq.all");
 
     const menuData = CatalogMenuUpsertedDataSchema.parse({
@@ -197,15 +197,15 @@ describe("Phase 0 — Shared Events & gRPC Proto Contracts", () => {
   });
 });
 
-describe("Phase 0 — Infrastructure Configs Integrity", () => {
+describe("Phase 0 â€” Infrastructure Configs Integrity", () => {
   const infraDir = path.resolve(__dirname, "..", "infra");
 
   it("has valid RabbitMQ definitions with topic exchange & DLX", () => {
     const raw = fs.readFileSync(path.join(infraDir, "rabbitmq", "definitions.json"), "utf8");
     const defs = JSON.parse(raw);
     const exchangeNames = defs.exchanges.map((e: any) => e.name);
-    expect(exchangeNames).toContain("forksquare.events");
-    expect(exchangeNames).toContain("forksquare.dlx");
+    expect(exchangeNames).toContain("bhookbox.events");
+    expect(exchangeNames).toContain("bhookbox.dlx");
     expect(defs.queues.length).toBeGreaterThanOrEqual(6);
   });
 
@@ -216,9 +216,9 @@ describe("Phase 0 — Infrastructure Configs Integrity", () => {
     expect(squid).toContain("http_access deny private_nets");
   });
 
-  it("uses brand-new isolated MongoDB database forksquare_v2", () => {
+  it("uses brand-new isolated MongoDB database bhookbox_db", () => {
     const mongoInit = fs.readFileSync(path.join(infraDir, "db-init", "mongo", "01-init.js"), "utf8");
-    expect(mongoInit).toContain('getSiblingDB("forksquare_v2")');
+    expect(mongoInit).toContain('getSiblingDB("bhookbox_db")');
     expect(mongoInit).toContain("2dsphere");
     expect(mongoInit).toContain("expireAfterSeconds");
   });

@@ -1,5 +1,5 @@
 -- =============================================================================
--- ForkSquare v2 — PostgreSQL 16 Initialization
+-- BhookBox â€” PostgreSQL 16 Initialization
 -- Schemas, Extensions, Transactional Outbox & Partitioned Tables Blueprint
 -- =============================================================================
 

@@ -1,10 +1,10 @@
 // =============================================================================
-// ForkSquare v2 — NEW MongoDB Database Initialization (forksquare_v2)
+// BhookBox â€” NEW MongoDB Database Initialization (bhookbox_db)
 // Completely isolated from ForkSquare v1!
 // Creates collections and production indexes (2dsphere, compound, unique, TTL).
 // =============================================================================
 
-const dbV2 = db.getSiblingDB("forksquare_v2");
+const dbV2 = db.getSiblingDB("bhookbox_db");
 
 // 1. Restaurants Collection
 dbV2.createCollection("restaurants");
@@ -32,4 +32,4 @@ dbV2.trip_breadcrumbs.createIndex({ recordedAt: 1 }, { expireAfterSeconds: 60 * 
 dbV2.createCollection("chat_messages");
 dbV2.chat_messages.createIndex({ orderId: 1, createdAt: -1 }, { name: "idx_chat_order_recent" });
 
-print("✅ ForkSquare v2 MongoDB (forksquare_v2) collections and indexes initialized.");
+print("âœ… BhookBox MongoDB (bhookbox_db) collections and indexes initialized.");

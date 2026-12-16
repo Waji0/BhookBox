@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package forksquare.catalog.v1;
+package bhookbox.catalog.v1;
 
 service CatalogService {
   // Called by Order Service during checkout to guarantee authoritative pricing & stock

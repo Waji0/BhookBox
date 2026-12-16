@@ -1,15 +1,15 @@
 {
-  "name": "forksquare-v2",
+  "name": "bhookbox",
   "version": "2.0.0",
   "private": true,
-  "description": "ForkSquare v2 — Distributed Microservices Food Delivery Platform",
+  "description": "BhookBox â€” Distributed Microservices Food Delivery Platform",
   "workspaces": [
     "packages/*",
     "services/*",
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run build -w @forksquare/shared-utils && npm run build --workspaces --if-present",
+    "build": "npm run build -w @bhookbox/shared-utils && npm run build --workspaces --if-present",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "npm run typecheck --workspaces --if-present",

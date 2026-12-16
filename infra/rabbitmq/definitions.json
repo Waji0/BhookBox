@@ -3,7 +3,7 @@
   "vhosts": [{ "name": "/" }],
   "exchanges": [
     {
-      "name": "forksquare.events",
+      "name": "bhookbox.events",
       "vhost": "/",
       "type": "topic",
       "durable": true,
@@ -12,7 +12,7 @@
       "arguments": {}
     },
     {
-      "name": "forksquare.dlx",
+      "name": "bhookbox.dlx",
       "vhost": "/",
       "type": "topic",
       "durable": true,
@@ -28,7 +28,7 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {
-        "x-dead-letter-exchange": "forksquare.dlx",
+        "x-dead-letter-exchange": "bhookbox.dlx",
         "x-dead-letter-routing-key": "dlq.search.catalog-sync"
       }
     },
@@ -38,7 +38,7 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {
-        "x-dead-letter-exchange": "forksquare.dlx",
+        "x-dead-letter-exchange": "bhookbox.dlx",
         "x-dead-letter-routing-key": "dlq.delivery.dispatch"
       }
     },
@@ -48,7 +48,7 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {
-        "x-dead-letter-exchange": "forksquare.dlx",
+        "x-dead-letter-exchange": "bhookbox.dlx",
         "x-dead-letter-routing-key": "dlq.notifications.events"
       }
     },
@@ -58,7 +58,7 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {
-        "x-dead-letter-exchange": "forksquare.dlx",
+        "x-dead-letter-exchange": "bhookbox.dlx",
         "x-dead-letter-routing-key": "dlq.webhooks.outbound"
       }
     },
@@ -68,7 +68,7 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {
-        "x-dead-letter-exchange": "forksquare.dlx",
+        "x-dead-letter-exchange": "bhookbox.dlx",
         "x-dead-letter-routing-key": "dlq.analytics.projections"
       }
     },
@@ -81,13 +81,13 @@
     }
   ],
   "bindings": [
-    { "source": "forksquare.events", "vhost": "/", "destination": "q.search.catalog-sync", "destination_type": "queue", "routing_key": "catalog.#", "arguments": {} },
-    { "source": "forksquare.events", "vhost": "/", "destination": "q.delivery.dispatch", "destination_type": "queue", "routing_key": "order.ready_for_pickup", "arguments": {} },
-    { "source": "forksquare.events", "vhost": "/", "destination": "q.notifications.events", "destination_type": "queue", "routing_key": "order.#", "arguments": {} },
-    { "source": "forksquare.events", "vhost": "/", "destination": "q.notifications.events", "destination_type": "queue", "routing_key": "delivery.#", "arguments": {} },
-    { "source": "forksquare.events", "vhost": "/", "destination": "q.notifications.events", "destination_type": "queue", "routing_key": "payment.#", "arguments": {} },
-    { "source": "forksquare.events", "vhost": "/", "destination": "q.webhooks.outbound", "destination_type": "queue", "routing_key": "order.#", "arguments": {} },
-    { "source": "forksquare.events", "vhost": "/", "destination": "q.analytics.projections", "destination_type": "queue", "routing_key": "#", "arguments": {} },
-    { "source": "forksquare.dlx", "vhost": "/", "destination": "q.dlq.all", "destination_type": "queue", "routing_key": "#", "arguments": {} }
+    { "source": "bhookbox.events", "vhost": "/", "destination": "q.search.catalog-sync", "destination_type": "queue", "routing_key": "catalog.#", "arguments": {} },
+    { "source": "bhookbox.events", "vhost": "/", "destination": "q.delivery.dispatch", "destination_type": "queue", "routing_key": "order.ready_for_pickup", "arguments": {} },
+    { "source": "bhookbox.events", "vhost": "/", "destination": "q.notifications.events", "destination_type": "queue", "routing_key": "order.#", "arguments": {} },
+    { "source": "bhookbox.events", "vhost": "/", "destination": "q.notifications.events", "destination_type": "queue", "routing_key": "delivery.#", "arguments": {} },
+    { "source": "bhookbox.events", "vhost": "/", "destination": "q.notifications.events", "destination_type": "queue", "routing_key": "payment.#", "arguments": {} },
+    { "source": "bhookbox.events", "vhost": "/", "destination": "q.webhooks.outbound", "destination_type": "queue", "routing_key": "order.#", "arguments": {} },
+    { "source": "bhookbox.events", "vhost": "/", "destination": "q.analytics.projections", "destination_type": "queue", "routing_key": "#", "arguments": {} },
+    { "source": "bhookbox.dlx", "vhost": "/", "destination": "q.dlq.all", "destination_type": "queue", "routing_key": "#", "arguments": {} }
   ]
 }

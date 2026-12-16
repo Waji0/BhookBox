@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package forksquare.auth.v1;
+package bhookbox.auth.v1;
 
 service AuthService {
   rpc VerifyToken (VerifyTokenRequest) returns (VerifyTokenResponse);

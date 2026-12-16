@@ -1,5 +1,5 @@
 {
-  "name": "@forksquare/shared-utils",
+  "name": "@bhookbox/shared-utils",
   "version": "2.0.0",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
