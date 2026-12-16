@@ -1,0 +1,36 @@
+import path from "path";
+import dotenv from "dotenv";
+import Redis from "ioredis";
+import { createLogger } from "@bhookbox/shared-utils";
+import { RedisSlidingWindowStore } from "./middleware/rateLimiter";
+import { createGatewayApp } from "./app";
+
+dotenv.config({ path: path.resolve(__dirname, "..", "..", "..", ".env") });
+
+const logger = createLogger("api-gateway");
+const PORT = Number(process.env.API_GATEWAY_PORT ?? 4000);
+
+function bootstrap() {
+  const redis = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379");
+  const rateLimitStore = new RedisSlidingWindowStore(redis);
+
+  const { app } = createGatewayApp({
+    services: {
+      auth: process.env.AUTH_SERVICE_URL ?? `http://localhost:${process.env.AUTH_SERVICE_PORT ?? 4001}`,
+    },
+    rateLimitStore,
+    isTokenRevoked: async (payload) => {
+      const [jtiRevoked, sidRevoked] = await redis.mget(
+        `bb:jti:revoked:${payload.jti}`,
+        `bb:session:revoked:${payload.sid}`
+      );
+      return Boolean(jtiRevoked || sidRevoked);
+    },
+  });
+
+  app.listen(PORT, () => {
+    logger.info("BhookBox API Gateway listening", { port: PORT });
+  });
+}
+
+bootstrap();

@@ -1,0 +1,166 @@
+import express from "express";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import {
+  AppError,
+  createErrorHandler,
+  createLogger,
+  requestIdMiddleware,
+} from "@bhookbox/shared-utils";
+import type { AccessTokenPayload } from "@bhookbox/shared-auth";
+import { CircuitBreaker } from "./utils/circuitBreaker";
+import { createRateLimiter, type RateLimitStore } from "./middleware/rateLimiter";
+import { createGatewayJwtMiddleware } from "./middleware/jwksVerifier";
+
+const logger = createLogger("api-gateway");
+
+export interface GatewayConfig {
+  services: {
+    auth: string;
+    catalog?: string;
+    order?: string;
+    payment?: string;
+    delivery?: string;
+    search?: string;
+    review?: string;
+  };
+  rateLimitStore: RateLimitStore;
+  authRateLimit?: { limit: number; windowMs: number };
+  apiRateLimit?: { limit: number; windowMs: number };
+  circuitBreakerOptions?: { failureThreshold?: number; resetTimeoutMs?: number };
+  isTokenRevoked?: (payload: AccessTokenPayload) => Promise<boolean>;
+}
+
+/**
+ * Proxies an Express request to a target microservice with Circuit Breaker protection,
+ * request-id forwarding, and Set-Cookie preservation.
+ */
+function createServiceProxy(targetBaseUrl: string, breaker: CircuitBreaker) {
+  return async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (!breaker.canRequest()) {
+      return next(
+        new AppError(
+          `Upstream service '${breaker.name}' is temporarily unavailable (circuit OPEN)`,
+          503,
+          "CIRCUIT_OPEN"
+        )
+      );
+    }
+
+    const targetUrl = `${targetBaseUrl.replace(/\/$/, "")}${req.originalUrl}`;
+    const headers: Record<string, string> = {};
+    for (const [k, v] of Object.entries(req.headers)) {
+      if (v === undefined) continue;
+      const lower = k.toLowerCase();
+      if (lower === "host" || lower === "content-length" || lower === "connection") continue;
+      headers[k] = Array.isArray(v) ? v.join(", ") : v;
+    }
+    if (req.requestId) headers["x-request-id"] = req.requestId;
+
+    const hasBody = !["GET", "HEAD"].includes(req.method.toUpperCase());
+    const body = hasBody && req.body !== undefined ? JSON.stringify(req.body) : undefined;
+    if (body) headers["content-type"] = "application/json";
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+
+    try {
+      const upstreamRes = await fetch(targetUrl, {
+        method: req.method,
+        headers,
+        body,
+        signal: controller.signal,
+      });
+      clearTimeout(timeout);
+
+      if (upstreamRes.status >= 500) {
+        breaker.recordFailure();
+      } else {
+        breaker.recordSuccess();
+      }
+
+      // Forward response headers including Set-Cookie
+      const setCookies = upstreamRes.headers.getSetCookie?.() ?? [];
+      if (setCookies.length > 0) {
+        res.setHeader("Set-Cookie", setCookies);
+      }
+      upstreamRes.headers.forEach((value, key) => {
+        const lower = key.toLowerCase();
+        if (lower === "set-cookie" || lower === "transfer-encoding" || lower === "content-encoding") return;
+        res.setHeader(key, value);
+      });
+
+      const responseBuffer = Buffer.from(await upstreamRes.arrayBuffer());
+      res.status(upstreamRes.status).send(responseBuffer);
+    } catch (err) {
+      clearTimeout(timeout);
+      breaker.recordFailure();
+      logger.error("Upstream proxy error", {
+        service: breaker.name,
+        targetUrl,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return next(
+        new AppError(`Upstream service '${breaker.name}' failed to respond`, 502, "BAD_GATEWAY")
+      );
+    }
+  };
+}
+
+export function createGatewayApp(config: GatewayConfig) {
+  const app = express();
+
+  app.use(requestIdMiddleware);
+  app.use(cors({ origin: true, credentials: true }));
+  app.use(express.json({ limit: "2mb" }));
+  app.use(cookieParser());
+
+  const authBreaker = new CircuitBreaker({
+    name: "auth-service",
+    ...config.circuitBreakerOptions,
+  });
+
+  // Aggregated health check
+  app.get("/health", (_req, res) => {
+    res.json({
+      status: "ok",
+      service: "api-gateway",
+      circuits: [authBreaker.snapshot()],
+      routes: {
+        auth: config.services.auth,
+      },
+    });
+  });
+
+  // Stricter rate limit on sensitive auth endpoints (brute-force protection)
+  const strictAuthLimiter = createRateLimiter({
+    store: config.rateLimitStore,
+    prefix: "auth-strict",
+    limit: config.authRateLimit?.limit ?? 10,
+    windowMs: config.authRateLimit?.windowMs ?? 60_000,
+    keyGenerator: (req) => req.ip || "anonymous",
+  });
+
+  // General sliding-window API rate limiter
+  const generalApiLimiter = createRateLimiter({
+    store: config.rateLimitStore,
+    prefix: "api-general",
+    limit: config.apiRateLimit?.limit ?? 100,
+    windowMs: config.apiRateLimit?.windowMs ?? 60_000,
+  });
+
+  const gatewayJwt = createGatewayJwtMiddleware({
+    jwksUrl: `${config.services.auth.replace(/\/$/, "")}/api/v2/auth/.well-known/jwks.json`,
+    isRevoked: config.isTokenRevoked,
+  });
+
+  app.use("/api/v2", generalApiLimiter);
+  app.use("/api/v2/auth/login", strictAuthLimiter);
+  app.use("/api/v2/auth/signup", strictAuthLimiter);
+  app.use("/api/v2/auth/forgot-password", strictAuthLimiter);
+
+  app.use("/api/v2/auth", gatewayJwt, createServiceProxy(config.services.auth, authBreaker));
+
+  app.use(createErrorHandler(logger));
+  return { app, breakers: { auth: authBreaker } };
+}

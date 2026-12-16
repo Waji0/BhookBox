@@ -9,7 +9,7 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run build -w @bhookbox/shared-utils && npm run build --workspaces --if-present",
+    "build": "npm run build -w @bhookbox/shared-utils && npm run build -w @bhookbox/shared-auth && npm run build -w @bhookbox/shared-events && npm run build -w @bhookbox/proto && npm run build --workspaces --if-present",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "npm run typecheck --workspaces --if-present",
