@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package forksquare.delivery.v1;
+
+service DeliveryService {
+  rpc EstimateDeliveryEta (EstimateEtaRequest) returns (EstimateEtaResponse);
+}
+
+message EstimateEtaRequest {
+  double pickup_lat = 1;
+  double pickup_lon = 2;
+  double dropoff_lat = 3;
+  double dropoff_lon = 4;
+}
+
+message EstimateEtaResponse {
+  double distance_km = 1;
+  int32 estimated_minutes = 2;
+  int64 delivery_fee_minor = 3;
+  int32 nearby_riders_count = 4;
+}

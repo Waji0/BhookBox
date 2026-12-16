@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package forksquare.auth.v1;
+
+service AuthService {
+  rpc VerifyToken (VerifyTokenRequest) returns (VerifyTokenResponse);
+  rpc GetUserById (GetUserByIdRequest) returns (UserResponse);
+}
+
+message VerifyTokenRequest {
+  string access_token = 1;
+}
+
+message VerifyTokenResponse {
+  bool valid = 1;
+  string user_id = 2;
+  string email = 3;
+  string role = 4;
+  string session_id = 5;
+  string reason = 6;
+}
+
+message GetUserByIdRequest {
+  string user_id = 1;
+}
+
+message UserResponse {
+  string id = 1;
+  string full_name = 2;
+  string email = 3;
+  string role = 4;
+  string phone = 5;
+  bool is_verified = 6;
+}

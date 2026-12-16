@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package forksquare.catalog.v1;
+
+service CatalogService {
+  // Called by Order Service during checkout to guarantee authoritative pricing & stock
+  rpc VerifyMenuItems (VerifyMenuItemsRequest) returns (VerifyMenuItemsResponse);
+  rpc GetRestaurantSummary (GetRestaurantSummaryRequest) returns (RestaurantSummaryResponse);
+}
+
+message RequestedItem {
+  string menu_id = 1;
+  int32 quantity = 2;
+}
+
+message VerifyMenuItemsRequest {
+  string restaurant_id = 1;
+  repeated RequestedItem items = 2;
+}
+
+message VerifiedItem {
+  string menu_id = 1;
+  string name = 2;
+  int64 unit_price_minor = 3;
+  int32 quantity = 4;
+  int64 line_total_minor = 5;
+  bool available = 6;
+}
+
+message VerifyMenuItemsResponse {
+  bool valid = 1;
+  string reason = 2;
+  repeated VerifiedItem items = 3;
+  int64 subtotal_minor = 4;
+}
+
+message GetRestaurantSummaryRequest {
+  string restaurant_id = 1;
+}
+
+message RestaurantSummaryResponse {
+  string id = 1;
+  string name = 2;
+  string city = 3;
+  double lat = 4;
+  double lon = 5;
+  bool is_open = 6;
+  bool approve = 7;
+}
