@@ -119,15 +119,25 @@ export function createGatewayApp(config: GatewayConfig) {
     name: "auth-service",
     ...config.circuitBreakerOptions,
   });
+  const catalogBreaker = new CircuitBreaker({
+    name: "catalog-service",
+    ...config.circuitBreakerOptions,
+  });
+  const searchBreaker = new CircuitBreaker({
+    name: "search-reco-service",
+    ...config.circuitBreakerOptions,
+  });
 
   // Aggregated health check
   app.get("/health", (_req, res) => {
     res.json({
       status: "ok",
       service: "api-gateway",
-      circuits: [authBreaker.snapshot()],
+      circuits: [authBreaker.snapshot(), catalogBreaker.snapshot(), searchBreaker.snapshot()],
       routes: {
         auth: config.services.auth,
+        ...(config.services.catalog ? { catalog: config.services.catalog } : {}),
+        ...(config.services.search ? { search: config.services.search } : {}),
       },
     });
   });
@@ -161,6 +171,14 @@ export function createGatewayApp(config: GatewayConfig) {
 
   app.use("/api/v2/auth", gatewayJwt, createServiceProxy(config.services.auth, authBreaker));
 
+  if (config.services.catalog) {
+    app.use("/api/v2/catalog", gatewayJwt, createServiceProxy(config.services.catalog, catalogBreaker));
+  }
+  if (config.services.search) {
+    app.use("/api/v2/search", gatewayJwt, createServiceProxy(config.services.search, searchBreaker));
+    app.use("/api/v2/recommendations", gatewayJwt, createServiceProxy(config.services.search, searchBreaker));
+  }
+
   app.use(createErrorHandler(logger));
-  return { app, breakers: { auth: authBreaker } };
+  return { app, breakers: { auth: authBreaker, catalog: catalogBreaker, search: searchBreaker } };
 }

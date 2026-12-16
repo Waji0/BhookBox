@@ -17,6 +17,8 @@ function bootstrap() {
   const { app } = createGatewayApp({
     services: {
       auth: process.env.AUTH_SERVICE_URL ?? `http://localhost:${process.env.AUTH_SERVICE_PORT ?? 4001}`,
+      catalog: process.env.CATALOG_SERVICE_URL ?? `http://localhost:${process.env.CATALOG_SERVICE_PORT ?? 4002}`,
+      search: process.env.SEARCH_SERVICE_URL ?? `http://localhost:${process.env.SEARCH_SERVICE_PORT ?? 4006}`,
     },
     rateLimitStore,
     isTokenRevoked: async (payload) => {
