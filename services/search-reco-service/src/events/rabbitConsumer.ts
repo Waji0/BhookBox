@@ -16,6 +16,7 @@ export class RabbitCatalogConsumer {
 
   async start(): Promise<void> {
     this.connection = await amqp.connect(this.url);
+    this.connection.on("error", (err) => logger.warn("RabbitMQ connection error", { error: String(err) }));
     this.channel = await this.connection.createChannel();
     await this.channel.assertExchange(EXCHANGES.EVENTS, "topic", { durable: true });
     await this.channel.assertQueue(QUEUES.SEARCH_CATALOG_SYNC, {

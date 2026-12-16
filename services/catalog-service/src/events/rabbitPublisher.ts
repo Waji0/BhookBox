@@ -13,6 +13,7 @@ export class RabbitCatalogPublisher implements CatalogEventPublisher {
 
   async connect(): Promise<void> {
     this.connection = await amqp.connect(this.url);
+    this.connection.on("error", (err) => logger.warn("RabbitMQ connection error", { error: String(err) }));
     this.channel = await this.connection.createChannel();
     await this.channel.assertExchange(EXCHANGES.EVENTS, "topic", { durable: true });
     logger.info("Connected to RabbitMQ exchange", { exchange: EXCHANGES.EVENTS });

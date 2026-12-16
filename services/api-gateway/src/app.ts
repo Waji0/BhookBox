@@ -58,8 +58,15 @@ function createServiceProxy(targetBaseUrl: string, breaker: CircuitBreaker) {
     if (req.requestId) headers["x-request-id"] = req.requestId;
 
     const hasBody = !["GET", "HEAD"].includes(req.method.toUpperCase());
-    const body = hasBody && req.body !== undefined ? JSON.stringify(req.body) : undefined;
-    if (body) headers["content-type"] = "application/json";
+    const rawBody = (req as express.Request & { rawBody?: Buffer }).rawBody;
+    const body = hasBody
+      ? rawBody && rawBody.length > 0
+        ? rawBody
+        : req.body !== undefined
+          ? JSON.stringify(req.body)
+          : undefined
+      : undefined;
+    if (body && !headers["content-type"]) headers["content-type"] = "application/json";
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10_000);
@@ -112,7 +119,15 @@ export function createGatewayApp(config: GatewayConfig) {
 
   app.use(requestIdMiddleware);
   app.use(cors({ origin: true, credentials: true }));
-  app.use(express.json({ limit: "2mb" }));
+  app.use(
+    express.json({
+      limit: "2mb",
+      verify: (req, _res, buf) => {
+        // Preserve raw bytes so inbound Stripe webhook HMAC-SHA256 signatures remain intact
+        (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+      },
+    })
+  );
   app.use(cookieParser());
 
   const authBreaker = new CircuitBreaker({
@@ -127,17 +142,33 @@ export function createGatewayApp(config: GatewayConfig) {
     name: "search-reco-service",
     ...config.circuitBreakerOptions,
   });
+  const orderBreaker = new CircuitBreaker({
+    name: "order-service",
+    ...config.circuitBreakerOptions,
+  });
+  const paymentBreaker = new CircuitBreaker({
+    name: "payment-service",
+    ...config.circuitBreakerOptions,
+  });
 
   // Aggregated health check
   app.get("/health", (_req, res) => {
     res.json({
       status: "ok",
       service: "api-gateway",
-      circuits: [authBreaker.snapshot(), catalogBreaker.snapshot(), searchBreaker.snapshot()],
+      circuits: [
+        authBreaker.snapshot(),
+        catalogBreaker.snapshot(),
+        searchBreaker.snapshot(),
+        orderBreaker.snapshot(),
+        paymentBreaker.snapshot(),
+      ],
       routes: {
         auth: config.services.auth,
         ...(config.services.catalog ? { catalog: config.services.catalog } : {}),
         ...(config.services.search ? { search: config.services.search } : {}),
+        ...(config.services.order ? { order: config.services.order } : {}),
+        ...(config.services.payment ? { payment: config.services.payment } : {}),
       },
     });
   });
@@ -178,7 +209,22 @@ export function createGatewayApp(config: GatewayConfig) {
     app.use("/api/v2/search", gatewayJwt, createServiceProxy(config.services.search, searchBreaker));
     app.use("/api/v2/recommendations", gatewayJwt, createServiceProxy(config.services.search, searchBreaker));
   }
+  if (config.services.order) {
+    app.use("/api/v2/orders", gatewayJwt, createServiceProxy(config.services.order, orderBreaker));
+  }
+  if (config.services.payment) {
+    app.use("/api/v2/payments", gatewayJwt, createServiceProxy(config.services.payment, paymentBreaker));
+  }
 
   app.use(createErrorHandler(logger));
-  return { app, breakers: { auth: authBreaker, catalog: catalogBreaker, search: searchBreaker } };
+  return {
+    app,
+    breakers: {
+      auth: authBreaker,
+      catalog: catalogBreaker,
+      search: searchBreaker,
+      order: orderBreaker,
+      payment: paymentBreaker,
+    },
+  };
 }
