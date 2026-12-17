@@ -20,6 +20,7 @@ function bootstrap() {
       catalog: process.env.CATALOG_SERVICE_URL ?? `http://localhost:${process.env.CATALOG_SERVICE_PORT ?? 4002}`,
       order: process.env.ORDER_SERVICE_URL ?? `http://localhost:${process.env.ORDER_SERVICE_PORT ?? 4003}`,
       payment: process.env.PAYMENT_SERVICE_URL ?? `http://localhost:${process.env.PAYMENT_SERVICE_PORT ?? 4004}`,
+      delivery: process.env.DELIVERY_SERVICE_URL ?? `http://localhost:${process.env.DELIVERY_SERVICE_PORT ?? 4005}`,
       search: process.env.SEARCH_SERVICE_URL ?? `http://localhost:${process.env.SEARCH_SERVICE_PORT ?? 4006}`,
     },
     rateLimitStore,

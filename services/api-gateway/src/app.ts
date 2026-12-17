@@ -150,6 +150,10 @@ export function createGatewayApp(config: GatewayConfig) {
     name: "payment-service",
     ...config.circuitBreakerOptions,
   });
+  const deliveryBreaker = new CircuitBreaker({
+    name: "delivery-service",
+    ...config.circuitBreakerOptions,
+  });
 
   // Aggregated health check
   app.get("/health", (_req, res) => {
@@ -162,6 +166,7 @@ export function createGatewayApp(config: GatewayConfig) {
         searchBreaker.snapshot(),
         orderBreaker.snapshot(),
         paymentBreaker.snapshot(),
+        deliveryBreaker.snapshot(),
       ],
       routes: {
         auth: config.services.auth,
@@ -169,6 +174,7 @@ export function createGatewayApp(config: GatewayConfig) {
         ...(config.services.search ? { search: config.services.search } : {}),
         ...(config.services.order ? { order: config.services.order } : {}),
         ...(config.services.payment ? { payment: config.services.payment } : {}),
+        ...(config.services.delivery ? { delivery: config.services.delivery } : {}),
       },
     });
   });
@@ -215,6 +221,9 @@ export function createGatewayApp(config: GatewayConfig) {
   if (config.services.payment) {
     app.use("/api/v2/payments", gatewayJwt, createServiceProxy(config.services.payment, paymentBreaker));
   }
+  if (config.services.delivery) {
+    app.use("/api/v2/delivery", gatewayJwt, createServiceProxy(config.services.delivery, deliveryBreaker));
+  }
 
   app.use(createErrorHandler(logger));
   return {
@@ -225,6 +234,7 @@ export function createGatewayApp(config: GatewayConfig) {
       search: searchBreaker,
       order: orderBreaker,
       payment: paymentBreaker,
+      delivery: deliveryBreaker,
     },
   };
 }
