@@ -11,6 +11,7 @@ import type { AccessTokenPayload } from "@bhookbox/shared-auth";
 import { CircuitBreaker } from "./utils/circuitBreaker";
 import { createRateLimiter, type RateLimitStore } from "./middleware/rateLimiter";
 import { createGatewayJwtMiddleware } from "./middleware/jwksVerifier";
+import { createGraphqlBffHandler } from "./graphql/bff";
 
 const logger = createLogger("api-gateway");
 
@@ -23,6 +24,7 @@ export interface GatewayConfig {
     delivery?: string;
     search?: string;
     review?: string;
+    notification?: string;
   };
   rateLimitStore: RateLimitStore;
   authRateLimit?: { limit: number; windowMs: number };
@@ -154,20 +156,32 @@ export function createGatewayApp(config: GatewayConfig) {
     name: "delivery-service",
     ...config.circuitBreakerOptions,
   });
+  const reviewBreaker = new CircuitBreaker({
+    name: "review-analytics-service",
+    ...config.circuitBreakerOptions,
+  });
+  const notificationBreaker = new CircuitBreaker({
+    name: "notification-webhook-service",
+    ...config.circuitBreakerOptions,
+  });
+
+  const getCircuitSnapshots = () => [
+    authBreaker.snapshot(),
+    catalogBreaker.snapshot(),
+    searchBreaker.snapshot(),
+    orderBreaker.snapshot(),
+    paymentBreaker.snapshot(),
+    deliveryBreaker.snapshot(),
+    reviewBreaker.snapshot(),
+    notificationBreaker.snapshot(),
+  ];
 
   // Aggregated health check
   app.get("/health", (_req, res) => {
     res.json({
       status: "ok",
       service: "api-gateway",
-      circuits: [
-        authBreaker.snapshot(),
-        catalogBreaker.snapshot(),
-        searchBreaker.snapshot(),
-        orderBreaker.snapshot(),
-        paymentBreaker.snapshot(),
-        deliveryBreaker.snapshot(),
-      ],
+      circuits: getCircuitSnapshots(),
       routes: {
         auth: config.services.auth,
         ...(config.services.catalog ? { catalog: config.services.catalog } : {}),
@@ -175,6 +189,8 @@ export function createGatewayApp(config: GatewayConfig) {
         ...(config.services.order ? { order: config.services.order } : {}),
         ...(config.services.payment ? { payment: config.services.payment } : {}),
         ...(config.services.delivery ? { delivery: config.services.delivery } : {}),
+        ...(config.services.review ? { review: config.services.review } : {}),
+        ...(config.services.notification ? { notification: config.services.notification } : {}),
       },
     });
   });
@@ -224,6 +240,25 @@ export function createGatewayApp(config: GatewayConfig) {
   if (config.services.delivery) {
     app.use("/api/v2/delivery", gatewayJwt, createServiceProxy(config.services.delivery, deliveryBreaker));
   }
+  if (config.services.review) {
+    app.use("/api/v2/reviews", gatewayJwt, createServiceProxy(config.services.review, reviewBreaker));
+    app.use("/api/v2/analytics", gatewayJwt, createServiceProxy(config.services.review, reviewBreaker));
+  }
+  if (config.services.notification) {
+    app.use("/api/v2/webhooks", gatewayJwt, createServiceProxy(config.services.notification, notificationBreaker));
+    app.use("/api/v2/notifications", gatewayJwt, createServiceProxy(config.services.notification, notificationBreaker));
+  }
+
+  // GraphQL BFF endpoint aggregating Catalog + Reviews + CQRS Analytics
+  app.post(
+    "/graphql",
+    generalApiLimiter,
+    gatewayJwt,
+    createGraphqlBffHandler({
+      services: { catalog: config.services.catalog, review: config.services.review },
+      getCircuitSnapshots,
+    })
+  );
 
   app.use(createErrorHandler(logger));
   return {
@@ -235,6 +270,8 @@ export function createGatewayApp(config: GatewayConfig) {
       order: orderBreaker,
       payment: paymentBreaker,
       delivery: deliveryBreaker,
+      review: reviewBreaker,
+      notification: notificationBreaker,
     },
   };
 }

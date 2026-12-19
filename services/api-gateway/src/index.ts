@@ -22,6 +22,8 @@ function bootstrap() {
       payment: process.env.PAYMENT_SERVICE_URL ?? `http://localhost:${process.env.PAYMENT_SERVICE_PORT ?? 4004}`,
       delivery: process.env.DELIVERY_SERVICE_URL ?? `http://localhost:${process.env.DELIVERY_SERVICE_PORT ?? 4005}`,
       search: process.env.SEARCH_SERVICE_URL ?? `http://localhost:${process.env.SEARCH_SERVICE_PORT ?? 4006}`,
+      notification: process.env.NOTIFICATION_SERVICE_URL ?? `http://localhost:${process.env.NOTIFICATION_SERVICE_PORT ?? 4007}`,
+      review: process.env.REVIEW_SERVICE_URL ?? `http://localhost:${process.env.REVIEW_SERVICE_PORT ?? 4008}`,
     },
     rateLimitStore,
     isTokenRevoked: async (payload) => {
